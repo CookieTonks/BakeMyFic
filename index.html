@@ -5,6 +5,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <script src="./support.js"></script>
+  <script data-goatcounter="https://cookie-codes.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </head>
 
 <body>
@@ -488,6 +489,11 @@ const DOWNLOAD_MSGS = {
   iosFallback: 'Busca tu fic en la app Archivos, en Descargas. Si no aparece, abre esta página en Safari e inténtalo de nuevo.',
 };
 
+// Cuenta eventos en GoatCounter. Nunca enviar enlaces, titulos ni nombres de archivo.
+const track = (name) => {
+  try{ window.goatcounter?.count?.({ path:name, title:name, event:true }); }catch(e){}
+};
+
 class Component extends DCLogic {
   state = { dark:false, screen:'link', mode:'ao3', url:'', title:'', author:'', cover:'', coverFile:null, errMsg:'', epubUrl:'', epubName:'', downloadMsg:'', copyLabel:'Copiar enlace', inAppDismissed:false, epubFile:null, epubFileName:'', pdfFile:null, pdfFileName:'', pdfTitle:'', pdfAuthor:'' };
 
@@ -520,9 +526,11 @@ class Component extends DCLogic {
       fd.append('url', url);
       const res = await fetch(`${API_BASE}/info`, { method:'POST', body:fd });
       const data = await res.json();
-      if(!res.ok){ this.setState({ screen:'error', errMsg: data.detail || 'No encontramos esa receta.' }); return; }
+      if(!res.ok){ track('buscar-ao3-error'); this.setState({ screen:'error', errMsg: data.detail || 'No encontramos esa receta.' }); return; }
+      track('buscar-ao3-ok');
       this.setState({ screen:'details', title:data.title, author:data.author });
     }catch(e){
+      track('buscar-ao3-error');
       this.setState({ screen:'error', errMsg:'¡El horno no responde! Revisa tu conexión.' });
     }
   }
@@ -605,6 +613,7 @@ class Component extends DCLogic {
       }
       if(!res.ok){
         const data = await res.json();
+        track(`hornear-${mode}-error`);
         this.setState({ screen:'error', errMsg: data.detail || 'Algo salió mal en el horno.' });
         return;
       }
@@ -618,6 +627,7 @@ class Component extends DCLogic {
       if(this.state.epubUrl) URL.revokeObjectURL(this.state.epubUrl);
       const epubUrl = URL.createObjectURL(blob);
       this._epubBlob = blob;
+      track(`hornear-${mode}-ok`);
       // iOS exige un toque del usuario para guardar el archivo.
       if(isIOS()){
         this.setState({ screen:'done', epubUrl, epubName, downloadMsg:isInAppBrowser() ? DOWNLOAD_MSGS.inApp : DOWNLOAD_MSGS.iosReady });
@@ -626,6 +636,7 @@ class Component extends DCLogic {
         this.setState({ screen:'done', epubUrl, epubName, downloadMsg:isInAppBrowser() ? DOWNLOAD_MSGS.inApp : DOWNLOAD_MSGS.started });
       }
     }catch(e){
+      track(`hornear-${mode}-error`);
       this.setState({ screen:'error', errMsg:'¡El horno no responde! Revisa tu conexión.' });
     }
   }
