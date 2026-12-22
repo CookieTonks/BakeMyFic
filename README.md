@@ -1,4 +1,4 @@
-# Bake My Fic! 🍪
+# Bake My Fic!
 
 Aplicación web para convertir fanfics en EPUB con portada, listos para leer en Kindle, Google Play Libros o cualquier otro lector.
 
